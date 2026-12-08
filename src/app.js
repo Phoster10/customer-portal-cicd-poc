@@ -48,6 +48,7 @@ function createApp({ repo, version = 'dev' }) {
       const ticket = await repo.create({
         title: req.body.title.trim(),
         description: req.body.description || '',
+        priority: req.body.priority || 'normal',
       });
       res.status(201).json(ticket);
     } catch (err) {
