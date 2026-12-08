@@ -1,0 +1,35 @@
+# Ephemeral PostgreSQL for the proof of concept only (no volume, throwaway credentials).
+# In the target architecture the database is a managed service provisioned with Terraform.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: postgres }
+  template:
+    metadata:
+      labels: { app: postgres }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          env:
+            - { name: POSTGRES_USER, value: portal }
+            - { name: POSTGRES_PASSWORD, value: portal-poc }
+            - { name: POSTGRES_DB, value: portal }
+          ports:
+            - containerPort: 5432
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", "portal"] }
+            periodSeconds: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  selector: { app: postgres }
+  ports:
+    - port: 5432
