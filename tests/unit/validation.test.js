@@ -17,6 +17,14 @@ describe('validateTicket', () => {
     expect(validateTicket({ title })).toContain('title must be 3-120 characters');
   });
 
+  test.each(['low', 'normal', 'high'])('accepts priority %s', (priority) => {
+    expect(validateTicket({ title: 'Valid title', priority })).toEqual([]);
+  });
+
+  test('rejects an unknown priority', () => {
+    expect(validateTicket({ title: 'Valid title', priority: 'urgent' })).toEqual(['priority must be one of low, normal, high']);
+  });
+
   test('rejects a description that is too long', () => {
     expect(validateTicket({ title: 'Valid title', description: 'x'.repeat(2001) })).toHaveLength(1);
   });

@@ -4,7 +4,7 @@
   "private": true,
   "description": "Proof of concept: CI/CD pipeline for a customer self-service portal",
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "scripts": {
     "start": "node dist/server.js",

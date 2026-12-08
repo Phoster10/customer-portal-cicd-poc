@@ -32,6 +32,13 @@ suite('tickets API with PostgreSQL (integration)', () => {
     expect(new Date(read.body.created_at).toString()).not.toBe('Invalid Date');
   });
 
+  test('priority defaults to normal and can be set', async () => {
+    const normal = await request(app).post('/api/tickets').send({ title: 'Default priority' });
+    const high = await request(app).post('/api/tickets').send({ title: 'Urgent outage', priority: 'high' });
+    expect(normal.body.priority).toBe('normal');
+    expect(high.body.priority).toBe('high');
+  });
+
   test('list returns newest ticket first', async () => {
     await request(app).post('/api/tickets').send({ title: 'Older ticket' });
     await request(app).post('/api/tickets').send({ title: 'Newer ticket' });
