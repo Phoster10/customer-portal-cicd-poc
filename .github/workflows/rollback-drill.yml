@@ -1,0 +1,43 @@
+name: rollback-drill
+
+# Manually started drill: proves that a faulty release never takes over traffic
+# and that deploy.sh rolls back to the previous version automatically.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drill:
+    name: Deploy faulty release and verify rollback
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the current release
+        run: docker build --build-arg APP_VERSION=${GITHUB_SHA::7} -t portal:good .
+      - name: Build a deliberately faulty release (readiness check always fails)
+        run: |
+          sed -i "s#await repo.ping();#throw new Error('simulated defect');#" src/app.js
+          docker build --build-arg APP_VERSION=${GITHUB_SHA::7}-faulty -t portal:faulty .
+          git checkout -- src/app.js
+      - name: Create staging cluster (kind, PoC only)
+        uses: helm/kind-action@v1
+        with: { cluster_name: staging }
+      - name: Load both images into the cluster
+        run: kind load docker-image portal:good portal:faulty --name staging
+      - name: Deploy the current release
+        run: bash scripts/deploy.sh staging portal:good
+      - name: Deploy the faulty release (must fail and roll back)
+        run: |
+          if bash scripts/deploy.sh staging portal:faulty; then
+            echo "::error::Faulty release was accepted - drill failed"; exit 1
+          fi
+          echo "Faulty release rejected as expected"
+      - name: Verify the previous version is serving again
+        run: |
+          kubectl -n staging rollout status deploy/portal --timeout=120s
+          kubectl -n staging get deploy portal -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
+          kubectl -n staging port-forward svc/portal 8080:80 >/dev/null 2>&1 &
+          for _ in $(seq 1 30); do curl -sf http://localhost:8080/health && break; sleep 1; done
+          curl -sf http://localhost:8080/health | grep -v faulty
