@@ -1,4 +1,4 @@
-const MIN_TITLE = 3;
+const MIN_TITLE = 1;
 const MAX_TITLE = 120;
 const MAX_DESCRIPTION = 2000;
 const PRIORITIES = ['low', 'normal', 'high'];
