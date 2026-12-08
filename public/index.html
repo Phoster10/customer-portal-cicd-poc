@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Customer Portal</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+    form { display: grid; gap: .5rem; margin-bottom: 1.5rem; }
+    li { margin: .25rem 0; }
+  </style>
+</head>
+<body>
+  <h1>Customer Portal</h1>
+  <form id="new-ticket">
+    <input name="title" placeholder="Short summary of your issue" required minlength="3" maxlength="120">
+    <textarea name="description" placeholder="Details (optional)" maxlength="2000"></textarea>
+    <button type="submit">Create support ticket</button>
+  </form>
+  <h2>Your tickets</h2>
+  <ul id="tickets"></ul>
+  <script>
+    const list = document.getElementById('tickets');
+    async function load() {
+      const tickets = await (await fetch('/api/tickets')).json();
+      list.replaceChildren(...tickets.map((t) => {
+        const li = document.createElement('li');
+        li.textContent = `#${t.id} ${t.title} (${t.status})`;
+        return li;
+      }));
+    }
+    document.getElementById('new-ticket').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target));
+      await fetch('/api/tickets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+      e.target.reset();
+      load();
+    });
+    load();
+  </script>
+</body>
+</html>
