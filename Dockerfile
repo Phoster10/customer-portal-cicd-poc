@@ -1,5 +1,5 @@
 # Stage 1: build the deployable artifact (API + static front end)
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
@@ -7,7 +7,7 @@ COPY . .
 RUN npm run build
 
 # Stage 2: small runtime image without dev dependencies
-FROM node:20-alpine
+FROM node:24-alpine
 ARG APP_VERSION=dev
 ENV NODE_ENV=production APP_VERSION=$APP_VERSION
 WORKDIR /app
